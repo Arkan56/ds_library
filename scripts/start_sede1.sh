@@ -4,31 +4,46 @@ set -euo pipefail
 # BASE del proyecto (un nivel arriba del directorio scripts)
 BASE_DIR="$(cd "$(dirname "$0")"/.. && pwd)"
 
-# CONFIG: Reemplace estas IPs por las reales de su red
-GC_HOST="0.0.0.0"            # donde escucha el GC sede 1
-GC_REP_PORT=5555
-GC_PUB_PORT=5560
+# Cargar variables desde .env si existe, o desde env.example
+if [ -f "$BASE_DIR/.env" ]; then
+  set -a; . "$BASE_DIR/.env"; set +a
+elif [ -f "$BASE_DIR/env.example" ]; then
+  set -a; . "$BASE_DIR/env.example"; set +a
+fi
 
-GA_PRINCIPAL_PORT=6000        # puerto GA principal en sede 1
-GA_REPLICA_ADDR="<IP_SEDE2>:6001"  # dirección del GA réplica en sede 2
+## CONFIG mediante variables de entorno (con defaults)
+# IPs de sedes
+S1_IP=${S1_IP:-127.0.0.1}
+S2_IP=${S2_IP:-127.0.0.1}
 
-ACTOR_PRESTAMO_BIND="*:5570" # puerto REP del actor de préstamo sede 1
+# GC sede 1
+GC_HOST=${S1_GC_HOST:-0.0.0.0}
+GC_REP_PORT=${S1_GC_REP_PORT:-5555}
+GC_PUB_PORT=${S1_GC_PUB_PORT:-5560}
+
+# GA (principal en sede 1, replica en sede 2)
+GA_PRINCIPAL_PORT=${S1_GA_PRINCIPAL_PORT:-6000}
+GA_REPLICA_PORT=${S2_GA_REPLICA_PORT:-6001}
+GA_REPLICA_ADDR="${S2_IP}:${GA_REPLICA_PORT}"
+
+# Actor de préstamo (REP) sede 1
+ACTOR_PRESTAMO_BIND=${S1_ACTOR_PRESTAMO_BIND:-*:5570}
 
 echo "[SEDE1] Iniciando GA principal..."
 python ${BASE_DIR}/gestor_almacenamiento.py principal ${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} &
 sleep 1
 
 echo "[SEDE1] Iniciando GC sede 1..."
-python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} <IP_SEDE1>:5570 &
+python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} ${S1_IP}:${ACTOR_PRESTAMO_BIND##*:} &
 sleep 1
 
 echo "[SEDE1] Iniciando Actores sede 1..."
 # Prestamo (REP)
-python ${BASE_DIR}/actor.py <IP_SEDE1> ${GC_PUB_PORT} <IP_SEDE1>:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} ${ACTOR_PRESTAMO_BIND} prestamo &
+python ${BASE_DIR}/actor.py ${S1_IP} ${GC_PUB_PORT} ${S1_IP}:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} ${ACTOR_PRESTAMO_BIND} prestamo &
 # Devolucion (SUB)
-python ${BASE_DIR}/actor.py <IP_SEDE1> ${GC_PUB_PORT} <IP_SEDE1>:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} - devolucion &
+python ${BASE_DIR}/actor.py ${S1_IP} ${GC_PUB_PORT} ${S1_IP}:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} - devolucion &
 # Renovacion (SUB)
-python ${BASE_DIR}/actor.py <IP_SEDE1> ${GC_PUB_PORT} <IP_SEDE1>:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} - renovacion &
+python ${BASE_DIR}/actor.py ${S1_IP} ${GC_PUB_PORT} ${S1_IP}:${GA_PRINCIPAL_PORT} ${GA_REPLICA_ADDR} - renovacion &
 
 echo "[SEDE1] Todos los procesos lanzados."
 

@@ -147,7 +147,7 @@ Todos los puertos/hosts son configurables por argumentos CLI indicados arriba.
   - PS Sede 1 apunta a `<ip_gc_s1>:5555` usando `samples/ps_sede1.txt`.
   - PS Sede 2 apunta a `<ip_gc_s2>:5555` usando `samples/ps_sede2.txt`.
 
-Scripts de ayuda (editar IPs dentro de cada script):
+Scripts de ayuda (cargan variables desde `.env` si existe o desde `env.example`):
 ```bash
 # Sede 1
 bash scripts/start_sede1.sh
@@ -156,6 +156,39 @@ bash scripts/start_sede1.sh
 bash scripts/start_sede2.sh
 
 # Solicitantes (tercer computador)
+bash scripts/start_ps.sh
+```
+
+Para configurar, copia `env.example` a `.env` y ajusta valores:
+```bash
+cp env.example .env
+vi .env
+```
+
+También puedes parametrizar IPs y puertos exportando variables antes de ejecutar los scripts:
+
+```bash
+# IPs de cada sede
+export S1_IP=192.168.1.10
+export S2_IP=192.168.1.11
+
+# Puertos GC (REP/PUB)
+export S1_GC_REP_PORT=5555
+export S1_GC_PUB_PORT=5560
+export S2_GC_REP_PORT=5555
+export S2_GC_PUB_PORT=5560
+
+# Puertos GA (principal s1, réplica s2)
+export S1_GA_PRINCIPAL_PORT=6000
+export S2_GA_REPLICA_PORT=6001
+
+# Actor préstamo (REP) por sede
+export S1_ACTOR_PRESTAMO_BIND='*:5570'
+export S2_ACTOR_PRESTAMO_BIND='*:5570'
+
+# Lanzar cada rol/equipo
+bash scripts/start_sede1.sh
+bash scripts/start_sede2.sh
 bash scripts/start_ps.sh
 ```
 
