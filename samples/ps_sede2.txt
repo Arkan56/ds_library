@@ -1,0 +1,5 @@
+prestamo,B0100,user_s2_a
+prestamo,B0200,user_s2_b
+devolucion,B0100,user_s2_a
+renovacion,B0200,user_s2_b
+
