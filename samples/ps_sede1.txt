@@ -2,4 +2,14 @@ prestamo,B0001,user_s1_a
 prestamo,B0002,user_s1_b
 renovacion,B0002,user_s1_b
 devolucion,B0001,user_s1_a
+prestamo,B0003,user_s1_c
+prestamo,B0004,user_s1_d
+prestamo,B0005,user_s1_e
+renovacion,B0005,user_s1_e
+devolucion,B0003,user_s1_c
+prestamo,B0010,user_s1_f
+prestamo,B0011,user_s1_g
+prestamo,B0012,user_s1_h
+renovacion,B0012,user_s1_h
+devolucion,B0010,user_s1_f
 

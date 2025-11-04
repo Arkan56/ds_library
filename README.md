@@ -19,10 +19,10 @@ BD: `library.db` (SQLite) en el raíz del proyecto.
 ---
 
 ### Inicializar Base de Datos (opcional pero recomendado)
-Recrea tablas y precarga libros y algunos préstamos.
+Recrea tablas y precarga libros y algunos préstamos. Ejecute desde la raíz del proyecto:
 
 ```bash
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/db_init.py
+python db_init.py
 ```
 
 ---
@@ -51,13 +51,13 @@ Roles disponibles: `prestamo`, `devolucion`, `renovacion`. Inicie una instancia 
 
 ```bash
 # Actor de PRESTAMO (requiere REP). Cambiar host:puerto según sede.
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 *:5570 prestamo
+python actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 *:5570 prestamo
 
 # Actor de DEVOLUCION (solo SUB)
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 - devolucion
+python actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 - devolucion
 
 # Actor de RENOVACION (solo SUB)
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 - renovacion
+python actor.py <ip_gc_sede> 5560 <ip_ga_principal>:6000 <ip_ga_replica>:6001 - renovacion
 ```
 
 Notas:
@@ -85,12 +85,12 @@ Argumentos: `<PS_NAME> <archivo_solicitudes> [gc_host] [gc_port]`
 
 ```bash
 # Crear un archivo de solicitudes de ejemplo
-cat /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/samples/ps_sede1.txt
-cat /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/samples/ps_sede2.txt
+cat samples/ps_sede1.txt
+cat samples/ps_sede2.txt
 
 # Ejecutar el PS
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/solicitante.py PS_S1_A /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/samples/ps_sede1.txt <ip_gc_sede1> 5555
-python /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/solicitante.py PS_S2_A /home/sebastian/Escritorio/Proyectos/Villa/Distribuidos/samples/ps_sede2.txt <ip_gc_sede2> 5555
+python solicitante.py PS_S1_A samples/ps_sede1.txt <ip_gc_sede1> 5555
+python solicitante.py PS_S2_A samples/ps_sede2.txt <ip_gc_sede2> 5555
 ```
 
 Formato del archivo de solicitudes (`csv` por línea, sin encabezado):

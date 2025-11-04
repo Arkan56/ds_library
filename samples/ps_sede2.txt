@@ -2,4 +2,12 @@ prestamo,B0100,user_s2_a
 prestamo,B0200,user_s2_b
 devolucion,B0100,user_s2_a
 renovacion,B0200,user_s2_b
+prestamo,B0300,user_s2_c
+prestamo,B0400,user_s2_d
+renovacion,B0400,user_s2_d
+devolucion,B0300,user_s2_c
+prestamo,B0500,user_s2_e
+prestamo,B0600,user_s2_f
+renovacion,B0600,user_s2_f
+devolucion,B0500,user_s2_e
 
