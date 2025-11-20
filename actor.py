@@ -8,9 +8,15 @@ import threading
 def send_to_ga(op, ga_addresses):
     """Envía operación al GA principal o a la réplica si el principal falla."""
     context = zmq.Context.instance()
+    TIMEOUT_MS = 3000
     for addr in ga_addresses:
         try:
             sock = context.socket(zmq.REQ)
+            # --- Configuración de Timeouts Añadida ---
+            sock.setsockopt(zmq.LINGER, 0)
+            sock.setsockopt(zmq.RCVTIMEO, TIMEOUT_MS) 
+            sock.setsockopt(zmq.SNDTIMEO, TIMEOUT_MS)
+            # ----------------------------------------
             sock.connect(addr)
             sock.send_string(json.dumps(op))
             reply = sock.recv_string()
