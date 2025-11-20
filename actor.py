@@ -1,27 +1,37 @@
-# actor.py
 import zmq
 import json
 import sys
 from datetime import datetime, timedelta
 import threading
+import time 
 
 def send_to_ga(op, ga_addresses):
-    """Envía operación al GA principal o a la réplica si el principal falla."""
     context = zmq.Context.instance()
-    TIMEOUT_MS = 3000
-    for addr in ga_addresses:
+    
+    # Usamos una copia de la lista para iterar, pero rotaremos la lista original
+    for i, addr in enumerate(list(ga_addresses)): # Iteramos sobre la copia
+        sock = None
         try:
             sock = context.socket(zmq.REQ)
-            # --- Configuración de Timeouts Añadida ---
             sock.setsockopt(zmq.LINGER, 0)
-            sock.setsockopt(zmq.RCVTIMEO, TIMEOUT_MS) 
-            sock.setsockopt(zmq.SNDTIMEO, TIMEOUT_MS)
-            # ----------------------------------------
+            sock.setsockopt(zmq.RCVTIMEO, 1000) 
+            sock.setsockopt(zmq.SNDTIMEO, 1000) 
+            
             sock.connect(addr)
             sock.send_string(json.dumps(op))
+            
             reply = sock.recv_string()
-            sock.close()
-            # Para lecturas, el GA responde un JSON con filas
+            
+            # Si el Servidor 2 es exitoso, y estaba en la posición 1, 
+            # lo movemos a la posición 0 para que sea el principal en el próximo intento.
+            if i > 0 and ga_addresses[0] != addr:
+                print(f"[Actor] Failover: El servidor {addr} es funcional. Promoviendo a principal.")
+                # Mueve el servidor exitoso a la cabeza de la lista
+                ga_addresses.remove(addr)
+                ga_addresses.insert(0, addr)
+                
+            # --- Lógica de éxito ---
+            # ... (código existente para leer y retornar True/False) ...
             if op.get("modo") == "read":
                 try:
                     return json.loads(reply)
@@ -29,12 +39,34 @@ def send_to_ga(op, ga_addresses):
                     return []
             if "OK" in reply:
                 return True
+            return False
+            
         except Exception as e:
+            # Captura el error de timeout o el error de recurso agotado.
             print(f"[Actor] Error al conectar con {addr}: {e}")
-            continue
+            
+            # Rotar la lista inmediatamente si falla el que estamos probando
+            if "Resource temporarily unavailable" in str(e) or "Timeout" in str(e) or "Again" in str(e):
+                print(f"[Actor] ¡FALLO! Rotando servidor: {addr} se mueve al final de la lista.")
+                
+                # Mueve el servidor fallido al final de la lista original
+                if ga_addresses[i] == addr:
+                    item = ga_addresses.pop(i)
+                    ga_addresses.append(item)
+                    print(f"[Actor] Nueva secuencia GA: {ga_addresses}")
+                
+                if "Resource temporarily unavailable" in str(e):
+                    time.sleep(0.5) # Espera solo si el recurso está agotado
+            
+            # Pasa al siguiente addr en el for-loop (el Servidor 2)
+            continue 
+            
+        finally:
+            if sock:
+                sock.close() 
+
     print(f"[Actor] No hay GA disponible. Operación perdida: {op.get('tipo', 'desconocida')}")
     return False
-
 
 def handle_devolucion(data, ga_addresses):
     code = data.get("book_code")
