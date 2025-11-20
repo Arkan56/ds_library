@@ -29,21 +29,59 @@ GA_PRINCIPAL_ADDR="${S1_IP}:${GA_PRINCIPAL_PORT}"
 # Actor de préstamo (REP) sede 2
 ACTOR_PRESTAMO_BIND=${S2_ACTOR_PRESTAMO_BIND:-*:5570}
 
-echo "[SEDE2] Iniciando GA réplica..."
-python ${BASE_DIR}/gestor_almacenamiento.py replica ${GA_REPLICA_PORT} ${GA_PRINCIPAL_ADDR} &
-sleep 1
+# Detectar el sistema operativo
+if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" || -n "$WINDIR" ]]; then
+    # Windows - usar start para abrir nuevas ventanas
+    echo "[SEDE2] Iniciando GA réplica en nueva ventana..."
+    start "SEDE2 - GA Réplica" bash -c "python ${BASE_DIR}/gestor_almacenamiento.py replica ${GA_REPLICA_PORT} ${GA_PRINCIPAL_ADDR}; read -p 'Presione Enter para cerrar...'"
+    sleep 1
 
-echo "[SEDE2] Iniciando GC sede 2..."
-python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} ${S2_IP}:${ACTOR_PRESTAMO_BIND##*:} &
-sleep 1
+    echo "[SEDE2] Iniciando GC sede 2 en nueva ventana..."
+    start "SEDE2 - GC" bash -c "python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} ${S2_IP}:${ACTOR_PRESTAMO_BIND##*:}; read -p 'Presione Enter para cerrar...'"
+    sleep 1
 
-echo "[SEDE2] Iniciando Actores sede 2..."
-# Prestamo (REP)
-python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} ${ACTOR_PRESTAMO_BIND} prestamo &
-# Devolucion (SUB)
-python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - devolucion &
-# Renovacion (SUB)
-python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - renovacion &
+    echo "[SEDE2] Iniciando Actores sede 2 en nuevas ventanas..."
+    # Prestamo (REP)
+    start "SEDE2 - Actor Prestamo" bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} ${ACTOR_PRESTAMO_BIND} prestamo; read -p 'Presione Enter para cerrar...'"
+    sleep 0.5
+    # Devolucion (SUB)
+    start "SEDE2 - Actor Devolucion" bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - devolucion; read -p 'Presione Enter para cerrar...'"
+    sleep 0.5
+    # Renovacion (SUB)
+    start "SEDE2 - Actor Renovacion" bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - renovacion; read -p 'Presione Enter para cerrar...'"
+else
+    # Linux/Mac - usar terminales según el sistema
+    if command -v gnome-terminal &> /dev/null; then
+        echo "[SEDE2] Iniciando GA réplica en nueva terminal..."
+        gnome-terminal --title="SEDE2 - GA Réplica" -- bash -c "python ${BASE_DIR}/gestor_almacenamiento.py replica ${GA_REPLICA_PORT} ${GA_PRINCIPAL_ADDR}; read -p 'Presione Enter para cerrar...'"
+        sleep 1
 
-echo "[SEDE2] Todos los procesos lanzados."
+        echo "[SEDE2] Iniciando GC sede 2 en nueva terminal..."
+        gnome-terminal --title="SEDE2 - GC" -- bash -c "python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} ${S2_IP}:${ACTOR_PRESTAMO_BIND##*:}; read -p 'Presione Enter para cerrar...'"
+        sleep 1
+
+        echo "[SEDE2] Iniciando Actores sede 2 en nuevas terminales..."
+        gnome-terminal --title="SEDE2 - Actor Prestamo" -- bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} ${ACTOR_PRESTAMO_BIND} prestamo; read -p 'Presione Enter para cerrar...'"
+        sleep 0.5
+        gnome-terminal --title="SEDE2 - Actor Devolucion" -- bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - devolucion; read -p 'Presione Enter para cerrar...'"
+        sleep 0.5
+        gnome-terminal --title="SEDE2 - Actor Renovacion" -- bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - renovacion; read -p 'Presione Enter para cerrar...'"
+    elif command -v xterm &> /dev/null; then
+        echo "[SEDE2] Iniciando procesos en nuevas terminales xterm..."
+        xterm -T "SEDE2 - GA Réplica" -e bash -c "python ${BASE_DIR}/gestor_almacenamiento.py replica ${GA_REPLICA_PORT} ${GA_PRINCIPAL_ADDR}; read -p 'Presione Enter para cerrar...'" &
+        sleep 1
+        xterm -T "SEDE2 - GC" -e bash -c "python ${BASE_DIR}/gestor.py ${GC_HOST}:${GC_REP_PORT} ${GC_HOST}:${GC_PUB_PORT} ${S2_IP}:${ACTOR_PRESTAMO_BIND##*:}; read -p 'Presione Enter para cerrar...'" &
+        sleep 1
+        xterm -T "SEDE2 - Actor Prestamo" -e bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} ${ACTOR_PRESTAMO_BIND} prestamo; read -p 'Presione Enter para cerrar...'" &
+        sleep 0.5
+        xterm -T "SEDE2 - Actor Devolucion" -e bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - devolucion; read -p 'Presione Enter para cerrar...'" &
+        sleep 0.5
+        xterm -T "SEDE2 - Actor Renovacion" -e bash -c "python ${BASE_DIR}/actor.py ${S2_IP} ${GC_PUB_PORT} ${GA_PRINCIPAL_ADDR} ${S2_IP}:${GA_REPLICA_PORT} - renovacion; read -p 'Presione Enter para cerrar...'" &
+    else
+        echo "ERROR: No se encontró una terminal compatible. Instale gnome-terminal o xterm, o use los scripts PowerShell en Windows."
+        exit 1
+    fi
+fi
+
+echo "[SEDE2] Todos los procesos lanzados en terminales separadas."
 
